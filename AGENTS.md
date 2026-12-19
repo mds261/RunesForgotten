@@ -2,10 +2,16 @@
 
 This folder is the shared UE 5.5.4 game. Edit Source/MyProject2, Config and Content/GoblinDen here. Keep the earlier Godot and browser versions and staging projects separate.
 
+## Local Windows team
+
+Codex, Claude Code and Cursor (including Grok) share this working directory. Use the host app as your name, even when the selected model changes. Follow the user's assignment. Suggested leads are Codex for Unreal C++, builds, saves, QA and profiling, Claude for Blender art, rigs, animation and import preparation, and Cursor for focused gameplay, HUD, audio and control changes. Reviewers can work concurrently in read-only mode.
+
 1. Run .\team.cmd status when starting or resuming. Check recent handoffs, existing changes and the requested feature before repeating work.
-2. Before writing or controlling an editor, run .\team.cmd claim Claude "task" or .\team.cmd claim Codex "task" using your own name. Save the returned ID. If occupied stay read-only. Never take another session's claim. This covers Blender, imports and builds too.
+2. Before writing or controlling an editor, run .\team.cmd claim NAME "task" (replace NAME with Codex, Claude or Cursor) using your own name. Save the returned ID. If occupied stay read-only. Never take another session's claim. This covers scripts, live Blender, imports, builds, packaging and tests that write files. Only proceed if the command succeeds and returns your own ID. Recheck status and relevant diffs after claiming. Separate clones and cloud sessions cannot see this lock.
 3. Preserve existing edits. Check git diff and git status --short. Test the smallest affected feature. Commit only your own explicit paths locally when appropriate. Never publish without permission.
-4. Before yielding, including on a blocker, run .\team.cmd finish YOUR_ID "result, paths, tests" "next action or blocker". Keep it brief. It appends .team/progress.jsonl and releases the claim. No need to commit the log alone.
+4. Before yielding, including on a blocker, run .\team.cmd finish YOUR_ID "result, paths, tests" "next action or blocker". Include any uncommitted work and name the next owner when known. Keep it brief. It appends .team/progress.jsonl and releases the claim. No need to commit the log alone.
+
+Run .\team.cmd prompt for the common startup prompt. A sync request alone is read-only. Verify pending changes against the working tree. Never stage someone else's hunks, reset their work or assume a packaged build matches current source.
 
 Read .team/tools.md only when needed. Use RTK for terminal output and Context Mode for large logs. Search symbols and narrow ranges. Skip generated files and binary content in searches. Batch Blender edits in reusable scripts, inspect a contact sheet and import only changed assets. Check GoblinDen-Credits.md for provenance.
 
