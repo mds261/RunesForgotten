@@ -45,6 +45,21 @@ void ADenHUD::DrawHUD()
         DrawText(Copy,FLinearColor(.003,.004,.005,.84),(X+1)*S,(Y+2)*S,Face,Scale);
         DrawText(Copy,C,X*S,Y*S,Face,Scale);
     };
+    auto ScreenMark = [&](const FVector& World, FVector2D& Out) -> bool
+    {
+        if (!PlayerOwner) return false;
+        if (PlayerOwner->ProjectWorldLocationToScreen(World, Out)) { Out /= S; return true; }
+        // Behind the camera: mirror the point through the view so the chevron still picks an edge.
+        FVector CamLoc;
+        FRotator CamRot;
+        PlayerOwner->GetPlayerViewPoint(CamLoc, CamRot);
+        const FVector Local = CamRot.UnrotateVector(World-CamLoc);
+        const FVector Mirrored = CamLoc+CamRot.RotateVector(FVector(FMath::Max(80.f,-Local.X),-Local.Y,-Local.Z));
+        if (!PlayerOwner->ProjectWorldLocationToScreen(Mirrored, Out)) return false;
+        Out /= S;
+        Out = FVector2D(W,H)-Out;
+        return true;
+    };
     auto TextWidth = [&](const FString& Copy,float Size=1, bool Display=false)
     {
         float MeasuredX=0, MeasuredY=0;
@@ -201,6 +216,14 @@ void ADenHUD::DrawHUD()
             const FIntPoint Cell = AGoblinDenMode::Tile(Nest.Center);
             if (Nest.Health>0 && (Full || Den->Explored.Contains(Cell))) Mark(Cell,Crimson,Full?1.35:.75);
         }
+        for (const FDenFoe& Foe : Den->Foes)
+        {
+            if (Foe.Health<=0 || !Foe.Alert) continue;
+            const FIntPoint Cell = AGoblinDenMode::Tile(Foe.Position);
+            if (Cell.X<0 || Cell.Y<0 || Cell.X>=Den->Layout->Width || Cell.Y>=Den->Layout->Height) continue;
+            if (!Full && !Den->Explored.Contains(Cell)) continue;
+            Mark(Cell,FLinearColor(.86f,.17f,.13f,.9f),.55f);
+        }
         for (const FDenTrapCell& Trap : Den->Layout->Traps) if (Den->Explored.Contains(Trap.Cell)) Mark(Trap.Cell,Brass,.65);
         for(const auto& Find:Den->Finds)
         {
@@ -326,13 +349,96 @@ void ADenHUD::DrawHUD()
         }
         return;
     }
+    // World-space feedback belongs behind the atlas, objective, boss and skill panels.
+    if (Den->Screen==1 && Den->ShowPops)
+    {
+        for (const FDenPop& Entry : Den->Pops)
+        {
+            FVector2D At;
+            if (!PlayerOwner || !PlayerOwner->ProjectWorldLocationToScreen(Entry.World,At)) continue;
+            At /= S;
+            if (At.X < -90 || At.X > W+90 || At.Y < -60 || At.Y > H+60) continue;
+            const float Age = 1.f-Entry.Life/Entry.Total;
+            const float Fade = FMath::Clamp(Entry.Life/(Entry.Total*.45f),0.f,1.f);
+            FLinearColor C = Entry.Color;
+            C.A *= Fade;
+            Centered(Entry.Text,At.X,At.Y,C,Entry.Scale*(.7f+.3f*FMath::SmoothStep(0.f,.12f,Age)));
+        }
+    }
     if (Den->DamagePulse>0)
     {
-        const float Intensity = Den->DamagePulse*.85f;
+        const float Intensity = Den->DamagePulse*.85f*(Den->ReducedFlash ? .3f : 1.f);
         for (int32 I=0;I<8;I++)
         {
             const FLinearColor Flash(.35,.014,.025,Intensity*(1.f-I/8.f)*.45f);
             Rect(0,I*4,W,4,Flash); Rect(0,H-I*4-4,W,4,Flash);
+        }
+    }
+    if (Den->Screen==1 && !Den->InHall && Den->Health < Den->MaxHealth*.35f)
+    {
+        const float Low = 1.f-Den->Health/(Den->MaxHealth*.35f);
+        const float Pulse = Den->ReducedFlash ? .32f : .58f+.42f*FMath::Abs(FMath::Sin(Den->Clock*3.6f));
+        const float A = Low*Pulse*.46f;
+        for (int32 I=0;I<10;I++)
+        {
+            const FLinearColor Edge(.42f,.02f,.03f,A*(1.f-I/10.f)*.5f);
+            Rect(0,I*5,W,5,Edge); Rect(0,H-I*5-5,W,5,Edge);
+            Rect(I*5,0,5,H,Edge); Rect(W-I*5-5,0,5,H,Edge);
+        }
+    }
+    if (Den->Screen==1 && !Den->InHall && Den->HurtMark>0)
+    {
+        // A chevron around the champion points back at whatever just hit them.
+        const FVector Threat = Den->HurtFrom-Den->HeroPosition;
+        FVector2D HeroP, FoeP;
+        if (!Threat.IsNearlyZero(1.f) &&
+            ScreenMark(Den->HeroPosition+FVector(0,0,60),HeroP) &&
+            ScreenMark(Den->HeroPosition+Threat.GetSafeNormal2D()*1500+FVector(0,0,60),FoeP))
+        {
+            const float Angle = FMath::Atan2(FoeP.Y-HeroP.Y,FoeP.X-HeroP.X);
+            const float Fade = FMath::Clamp(Den->HurtMark/.9f,0.f,1.f);
+            const float Radius = FMath::Min(W,H)*.16f;
+            const FLinearColor DirColor(.95f,.13f,.10f,Fade*Fade*.9f);
+            const FVector2D Tip(HeroP.X+FMath::Cos(Angle)*(Radius+17),HeroP.Y+FMath::Sin(Angle)*(Radius+17));
+            for (float Side : {-1.f,1.f})
+            {
+                const float Wing = Angle+Side*.52f;
+                Stroke(HeroP.X+FMath::Cos(Wing)*Radius,HeroP.Y+FMath::Sin(Wing)*Radius,Tip.X,Tip.Y,DirColor,3.4f);
+            }
+        }
+    }
+    if (Den->Screen==1 && !Den->InHall && Den->Layout)
+    {
+        // A pulsing gold chevron on the frame edge keeps the current objective in view.
+        FVector2D Mark;
+        const FVector Goal = AGoblinDenMode::Center(Den->ObjectiveCell());
+        if (ScreenMark(Goal+FVector(0,0,90),Mark))
+        {
+            const float HalfW = W*.5f, HalfH = H*.5f;
+            const bool Inside = Mark.X>110 && Mark.X<W-90 && Mark.Y>115 && Mark.Y<H-200;
+            if (!Inside)
+            {
+                const FVector2D From(HalfW,HalfH);
+                const FVector2D Delta = Mark-From;
+                if (!Delta.IsNearlyZero())
+                {
+                    float Reach = 1.e9f;
+                    if (Delta.X > KINDA_SMALL_NUMBER) Reach = FMath::Min(Reach,(HalfW-90)/Delta.X);
+                    if (Delta.X < -KINDA_SMALL_NUMBER) Reach = FMath::Min(Reach,(HalfW-110)/-Delta.X);
+                    if (Delta.Y > KINDA_SMALL_NUMBER) Reach = FMath::Min(Reach,(HalfH-200)/Delta.Y);
+                    if (Delta.Y < -KINDA_SMALL_NUMBER) Reach = FMath::Min(Reach,(HalfH-115)/-Delta.Y);
+                    const FVector2D At = From+Delta*Reach;
+                    const float Angle = FMath::Atan2(Delta.Y,Delta.X);
+                    const float Pulse = .72f+.28f*FMath::Abs(FMath::Sin(Den->Clock*4.2f));
+                    const FVector2D Tip = At+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*15;
+                    for (float Side : {-1.f,1.f})
+                    {
+                        const float Wing = Angle+Side*.6f;
+                        Stroke(At.X+FMath::Cos(Wing)*12,At.Y+FMath::Sin(Wing)*12,Tip.X,Tip.Y,FLinearColor(.98f,.70f,.31f,Pulse),3.2f);
+                    }
+                    Stroke(At.X-FMath::Cos(Angle)*11,At.Y-FMath::Sin(Angle)*11,At.X,At.Y,FLinearColor(.98f,.70f,.31f,Pulse*.4f),2.2f);
+                }
+            }
         }
     }
     if(!Den->InHall)
@@ -363,6 +469,13 @@ void ADenHUD::DrawHUD()
     Text(HP,411-TextWidth(HP,.98f),H-113,Ivory,.98);
     Bar(131,H-82,279,13,Den->Health/Den->MaxHealth,Den->Health/Den->MaxHealth<.25f ? FLinearColor(.93,.055,.018) : FLinearColor(.53,.021,.038));
     Bar(131,H-55,279,8,Den->Fury*.01f,Den->Fury>=100 ? Gold : FLinearColor(.72,.34,.056));
+    if (Den->ClassIndex<2 && Den->ComboGrace>0)
+        for (int32 I=0;I<3;I++)
+        {
+            const bool Lit = I <= Den->Combo;
+            const FLinearColor Hue = !Lit ? Line : I==2 ? Gold : Accent;
+            Jewel(139+I*19,H-36,5,Hue,Lit ? 2.6f : 1.3f);
+        }
 
     const FString Counts[] = {Den->Dash>0 ? FString::Printf(TEXT("%.1fs"),Den->Dash) : TEXT(""),
         Den->Skill>0 ? FString::Printf(TEXT("%.1fs"),Den->Skill) : TEXT(""),
@@ -372,6 +485,20 @@ void ADenHUD::DrawHUD()
     const TCHAR* Skills[] = {TEXT("Guard Cut"),TEXT("Shadow Step"),TEXT("Arrow Fan"),TEXT("Hex Lance")};
     const TCHAR* Finishers[] = {TEXT("Sundering"),TEXT("Requiem"),TEXT("Briar Rain"),TEXT("Eclipse")};
     const TCHAR* Abilities[] = {TEXT("Dodge"),Skills[Den->ClassIndex],Finishers[Den->ClassIndex],TEXT("Tonic")};
+    if (Den->RunScore>0 || Den->Streak>1)
+    {
+        Panel(W-498,H-186,470,42,Night);
+        const FString Slain = FString::Printf(TEXT("SLAIN   %d"),Den->RunSlain);
+        const FString Total = FString::Printf(TEXT("SCORE   %d"),Den->RunScore);
+        Text(Slain,W-480,H-177,Ivory,.95f);
+        Centered(Total,W-263,H-177,Brass,.95f);
+        if (Den->Streak>1)
+        {
+            const FString Chain = FString::Printf(TEXT("CHAIN   %d"),Den->Streak);
+            Text(Chain,W-46-TextWidth(Chain,.98f),H-177,Gold,.98f);
+            Bar(W-196,H-158,150,3,Den->StreakClock/6.f,Gold);
+        }
+    }
     Panel(W-498,H-136,470,109,Night);
     for (int32 I=0;I<4;I++)
     {
@@ -470,6 +597,8 @@ void ADenHUD::DrawHUD()
             const TCHAR* Name[] = {TEXT("Rootvein Broodmother"),TEXT("Bramble Crown"),TEXT("The Last Ember")};
             Panel(X,28,Width,66,Ink);
             Centered(Name[Den->Level],W*.5f,36,Bone,1.04,true);
+            const FString Pct = FString::Printf(TEXT("%d%%"),FMath::RoundToInt(100.f*Foe.Health/FMath::Max(1.f,Foe.Maximum)));
+            Text(Pct,X+Width-16-TextWidth(Pct,.78f),58,Muted,.78f);
             Bar(X+17,75,Width-34,8,Foe.Health/Foe.Maximum,Crimson);
         }
         if (Den->NoticeTime>0)
@@ -525,18 +654,25 @@ void ADenHUD::DrawHUD()
         Panel(X,Y,534,294,Shadow);
         const TCHAR* Title = Den->Screen==2 ? TEXT("Expedition paused") : Den->Screen==4 ? TEXT("The dungeon claims you") : TEXT("The three fires are lit");
         Centered(Title,W*.5f,Y+32,Bone,1.54,true);
+        if (Den->Screen==4 && !Den->Fate.IsEmpty())
+            Centered(FString::Printf(TEXT("Fell to  %s"),*Den->Fate),W*.5f,Y+66,Muted,.95f);
         Rule(X+35,Y+91,464);
         if (Den->Screen==2)
         {
             Banner(X+36,Y+110,462,TEXT("ENTER  /  A     Resume expedition"),false);
-            Centered(Den->InHall ? TEXT("TAB  /  VIEW   Guardian seals") : TEXT("TAB  /  VIEW   Open the atlas"),W*.5f,Y+184,Ivory,1.04);
-            Centered(TEXT("M  /  Y   Title"),W*.5f,Y+222,Muted,.90);
-            Centered(Den->QuietCamera ? TEXT("F8    Camera shake off") : TEXT("F8    Camera shake on"),W*.5f,Y+254,Muted,.86);
+            Centered(Den->InHall ? TEXT("TAB  /  VIEW   Guardian seals") : TEXT("TAB  /  VIEW   Open the atlas"),W*.5f,Y+180,Ivory,1.04);
+            Centered(TEXT("M  /  Y   Title"),W*.5f,Y+214,Muted,.90);
+            Centered(FString(Den->QuietCamera ? TEXT("F8  shake off") : TEXT("F8  shake on"))+TEXT("     ")+(Den->ShowPops ? TEXT("F9  numbers on") : TEXT("F9  numbers off")),W*.5f,Y+246,Muted,.86);
+            Centered(Den->ReducedFlash ? TEXT("F10  reduced flash on") : TEXT("F10  reduced flash off"),W*.5f,Y+274,Muted,.82);
         }
         else
         {
             Banner(X+36,Y+110,462,Den->Screen==4 ? TEXT("ENTER  /  A     Retry dungeon") : TEXT("ENTER  /  A     Return to title"),false);
-            Centered(FString::Printf(TEXT("Relics attuned   %d / 6"),FMath::CountBits(static_cast<uint64>(Den->Relics))),W*.5f,Y+206,Brass,.98);
+            Centered(FString::Printf(TEXT("Relics attuned   %d / 6"),FMath::CountBits(static_cast<uint64>(Den->Relics))),W*.5f,Y+192,Brass,.98);
+            const int32 Minutes = FMath::FloorToInt(Den->RunTime/60.f);
+            const int32 Seconds = FMath::FloorToInt(Den->RunTime)%60;
+            Centered(FString::Printf(TEXT("Slain %d      Best chain %d      Time %02d:%02d"),Den->RunSlain,Den->TopStreak,Minutes,Seconds),W*.5f,Y+226,Ivory,.95f);
+            Centered(FString::Printf(TEXT("Score %d      Best %d"),Den->RunScore,FMath::Max(Den->RunScore,Den->TopScore)),W*.5f,Y+258,Gold,1.06f);
         }
     }
 }

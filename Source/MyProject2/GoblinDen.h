@@ -8,7 +8,7 @@
 #include "Components/MeshComponent.h"
 #include "GoblinDen.generated.h"
 
-class ACameraActor; class UAnimationAsset; class UAudioComponent;
+class ACameraActor; class UAnimationAsset; class UAudioComponent; class UForceFeedbackEffect;
 class UPointLightComponent; class UStaticMeshComponent; class UMaterialInstanceDynamic;
 class USoundBase; class UStaticMesh; class UMaterialInterface;
 
@@ -107,10 +107,20 @@ struct FDenBolt
     FVector Velocity = FVector::ZeroVector;
     float Damage = 0, Life = 0, HitRadius = 56;
     int32 Pierce = 0;
+    FName DamageSource = NAME_None;
     bool Hostile = false, Heavy = false, Hex = false;
     TSet<int32> HitFoes;
 };
 struct FDenMote { AActor* Actor; FVector Velocity, Spin; float Life, Total; };
+// Floating combat text: a world point that rises and fades while the HUD projects it.
+struct FDenPop
+{
+    FVector World = FVector::ZeroVector, Velocity = FVector::ZeroVector;
+    float Life = 0, Total = 1;
+    FString Text;
+    FLinearColor Color = FLinearColor::White;
+    float Scale = 1;
+};
 struct FDenLamp { UPointLightComponent* Light; float Power, Phase; };
 
 UCLASS()
@@ -123,6 +133,11 @@ public:
     UPROPERTY() int32 Champion = 0;
     UPROPERTY() int32 Relics = 0;
     UPROPERTY() bool Complete = false;
+    UPROPERTY() int32 TopScore = 0;
+    UPROPERTY() int32 RunScore = 0;
+    UPROPERTY() int32 RunSlain = 0;
+    UPROPERTY() int32 TopStreak = 0;
+    UPROPERTY() float RunTime = 0;
 };
 
 UCLASS()
@@ -141,6 +156,7 @@ public:
     AGoblinDenMode();
     virtual void BeginPlay() override;
     virtual void Tick(float Delta) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
     const FDenLayout* Layout = nullptr;
     FDenLayout Expedition;
@@ -188,6 +204,9 @@ public:
     TArray<FDenNest> Nests;
     int32 Level = 0, ClassIndex = 0, Screen = 0, Relics = 0, Tonics = 2, Fallen = 0;
     float Health = 100, MaxHealth = 100, Fury = 0, Skill = 0, Dash = 0, NoticeTime = 0, Clock = 0;
+    // Run tally: kill chain, score and best results for the summary panels.
+    int32 RunSlain = 0, RunScore = 0, Streak = 0, TopStreak = 0, TopScore = 0;
+    float RunTime = 0, StreakClock = 0;
     bool GateOpen = false, SecretOpen = false, CacheOpen = false, BossDefeated = false, FoundSave = false, ConfirmNew = false;
     FString SaveSlot=TEXT("GoblinDenThreeFires");
 #if !UE_BUILD_SHIPPING
@@ -195,6 +214,7 @@ public:
     FKey TestPress;
 #endif
     FString Notice;
+    FString Fate; // what landed the killing blow, named on the death panel
     TSet<FIntPoint> Explored;
 
     static const TCHAR* StageName(int32 Index);
@@ -203,6 +223,7 @@ public:
     static FVector Center(FIntPoint Cell);
     static FIntPoint Tile(FVector Position);
     FString Objective() const;
+    FIntPoint ObjectiveCell() const;
 
 private:
     UPROPERTY() TObjectPtr<ACameraActor> View;
@@ -271,6 +292,9 @@ private:
     void Save(bool Complete = false);
     void SendNotice(const FString& Text, float Seconds = 3.6f);
     void Sound(const FString& Key, FVector Position, float Volume = 1);
+    void Pop(const FVector& World, const FString& Text, FLinearColor Color, float Scale = 1.f, float Life = .95f);
+    void Rumble(float Intensity, FName Tag);
+    void OnApplicationDeactivated();
     void MakeHero();
     void UpdateArmPose(float Delta);
     UStaticMeshComponent *Crescent = nullptr, *HeldFlight = nullptr, *UpperThread = nullptr, *LowerThread = nullptr;
@@ -297,9 +321,9 @@ private:
     void ResetFalls();
     void StartCollapse(FDenNest& Nest);
     void StepFalls(float Delta);
-    void Hurt(float Amount, FVector Source);
+    void Hurt(float Amount, FVector Source, FName DamageSource);
     void MakeBolt(FVector Origin, FVector Direction, float Damage, bool Hostile, float Speed, int32 Style,
-        int32 Pierce = 0, bool Heavy = false, bool Hex = false);
+        int32 Pierce = 0, bool Heavy = false, bool Hex = false, FName DamageSource = NAME_None);
     void Interact();
     void CollectRelic(int32 Slot);
     void Ring(FVector Position, float Radius, FName Surface, float Duration);
@@ -318,9 +342,18 @@ private:
     FVector Slide(FVector Origin, FVector Delta, float Radius) const;
     FVector DesiredRoute(FVector From) const;
     void RebuildFlow();
+    void ResolveCrowd();
     float CounterTime=0;
     bool CounterStrike=false, QuietCamera=false;
     TWeakObjectPtr<UStaticMeshComponent> CounterMark;
+    // Feedback pass: floating combat text, hit direction, accessibility and rumble.
+    TArray<FDenPop> Pops;
+    uint32 PopSeed = 7, AudioSeed = 13;
+    float HurtMark = 0, MusicLevel = .31f, MusicPitch = 1;
+    FVector HurtFrom = FVector::ZeroVector;
+    bool ShowPops = true, ReducedFlash = false;
+    FDelegateHandle DeactivateHandle;
+    UPROPERTY() TObjectPtr<UForceFeedbackEffect> RumbleEffect = nullptr;
     TArray<TWeakObjectPtr<UStaticMeshComponent>> DustColumns;
     TArray<TWeakObjectPtr<UStaticMeshComponent>> Censers;
     float LastHeading = 0, HipTurn = 0;

@@ -2163,10 +2163,19 @@ void AGoblinDenMode::UpdateEffects(float Delta)
             continue;
         }
         Mote.Velocity.Z -= 720*Delta;
-        Mote.Actor->AddActorWorldOffset(Mote.Velocity*Delta);
-        if(Mote.Actor->GetActorLocation().Z < 1.f) Mote.Life=FMath::Min(Mote.Life,.016f);
-        if(Mote.Velocity.Z>=-1300) Mote.Actor->SetActorRotation(Mote.Velocity.Rotation());
-        Mote.Actor->SetActorScale3D(FVector(Mote.Velocity.Z < -1300 ? 1.f : FMath::Clamp(Mote.Life/Mote.Total*1.6f,.1f,1.f)));
+        const FVector Next=Mote.Actor->GetActorLocation()+Mote.Velocity*Delta;
+        if(Next.Z < 1.f) Mote.Life=FMath::Min(Mote.Life,.016f);
+        const bool FallingFast=Mote.Velocity.Z < -1300;
+        const FQuat Rotation=FallingFast ? Mote.Actor->GetActorQuat() : Mote.Velocity.ToOrientationQuat();
+        const float Size=FallingFast ? 1.f : FMath::Clamp(Mote.Life/Mote.Total*1.6f,.1f,1.f);
+        Mote.Actor->SetActorTransform(FTransform(Rotation,Next,FVector(Size)));
+    }
+    for (int32 I=Pops.Num()-1;I>=0;I--)
+    {
+        FDenPop& Entry = Pops[I];
+        Entry.Life -= Delta;
+        if (Entry.Life <= 0) { Pops.RemoveAtSwap(I); continue; }
+        Entry.World += Entry.Velocity*Delta;
     }
     if (IsValid(DropActor)) DropActor->SetActorRotation(FRotator(14,Clock*69,11));
     if (FMath::FloorToInt(Clock)!=FMath::FloorToInt(Clock-Delta))

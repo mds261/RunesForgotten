@@ -38,4 +38,29 @@ if(Frame>=99 && Frame<369)
     if(K==65 && Id==0)Verify(!Hatch,TEXT("brood delivered"));
     if(K==80){BossDefeated=true;UpdateFields(.02f);Verify(Fields.IsEmpty(),TEXT("field cleanup"));}
 }
-if(Frame==369){UE_LOG(LogTemp,Display,TEXT("QA END failures=%d"),Failures);FPlatformMisc::RequestExit(false);return;}
+// Exercise normal input, timers, lethal-hit attribution and retries on every rig.
+if(Frame>=369 && Frame<969)
+{
+    const int Rig=(Frame-369)/150, K=(Frame-369)%150;
+    if(K==0){
+        ClassIndex=Rig;Checkpoints[0]=0;LoadStage(0,false);
+        Health=MaxHealth-40;
+        TestPress=EKeys::E;
+    }
+    if(K==2){Verify(Tonics==1 && Health>MaxHealth-40,TEXT("tonic"));TestPress=EKeys::J;}
+    if(K==5) Verify(ImpactPending || AttackWait>0,TEXT("basic input"));
+    if(K==24){Verify(!ImpactPending,TEXT("basic resolved"));TestPress=EKeys::F;}
+    if(K==27)Verify(ImpactPending && Strike==2,TEXT("skill input"));
+    if(K==55){Verify(Skill>0,TEXT("skill cooldown"));TestPress=EKeys::SpaceBar;}
+    if(K==57)Verify(DashTime>0 && Invulnerable>0,TEXT("dodge"));
+    if(K==66){
+        Invulnerable=0;
+        Hurt(999,HeroPosition+FVector(80,0,0),TEXT("a dart trap"));
+        Hurt(999,HeroPosition,TEXT("another hit"));
+        Verify(Screen==6 && Fate==TEXT("a dart trap"),TEXT("lethal source"));
+    }
+    if(K==124){Verify(Screen==4,TEXT("death panel"));if(!Rig)Capture(TEXT("CombatDeath.png"));}
+    if(K==130)TestPress=EKeys::Enter;
+    if(K==140)Verify(Screen==1 && ClassIndex==Rig && Health>0 && Fate.IsEmpty(),TEXT("retry"));
+}
+if(Frame==969){UE_LOG(LogTemp,Display,TEXT("QA END failures=%d"),Failures);FPlatformMisc::RequestExit(false);return;}

@@ -217,7 +217,7 @@ void AGoblinDenMode::UpdateTraps(float Delta)
             Sound(TEXT("trap_release"),At,.92f);
             if (Type == 1)
                 for (int32 I=-1; I<=1; ++I)
-                    MakeBolt(At-Trap.Axis*159+Across*I*70,Trap.Axis,TrapDamage[Type],true,1560,4);
+                    MakeBolt(At-Trap.Axis*159+Across*I*70,Trap.Axis,TrapDamage[Type],true,1560,4,0,false,false,TEXT("a dart trap"));
             Burst(At+FVector(0,0,25),Type==3 ? TEXT("Spark") : TEXT("Dust"),Type==3 ? 28 : 11,Type==3 ? 480 : 225);
         }
         else if (Trap.Phase == 2 && Trap.Time <= 0)
@@ -264,7 +264,7 @@ void AGoblinDenMode::UpdateTraps(float Delta)
         if (OnTeeth || InSweep || InVent)
         {
             Trap.Struck = true;
-            Hurt(TrapDamage[Type],At);
+            Hurt(TrapDamage[Type],At,Type==0 ? TEXT("floor spikes") : Type==2 ? TEXT("a swinging blade") : TEXT("a fire vent"));
         }
     }
 }

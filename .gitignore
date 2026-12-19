@@ -20,3 +20,6 @@
 .env.*
 /Tools/**/__pycache__/
 /Build/
+
+/Content/RunesForgotten/__Scratch/
+

@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "UnrealClient.h"
 #include "RenderTimer.h"
+#include "HAL/IConsoleManager.h"
 #include "RHIGlobals.h"
 #include "Misc/FileHelper.h"
 
@@ -211,6 +212,7 @@ void AGoblinDenMode::ClaimFind(int32 I)
 {
     auto& F=Finds[I];
     const FVector P=Center(F.Cell);
+    const int32 GoldBefore = Gold;
     if(F.Kind==EFindKind::Waystone)
     {
         FIntPoint To=F.Cell;
@@ -255,7 +257,9 @@ void AGoblinDenMode::ClaimFind(int32 I)
             }
             else if(F.Kind==EFindKind::Rations)
             {
+                const float HealthBefore=Health;
                 Health=FMath::Min(MaxHealth,Health+45); SendNotice(TEXT("Provisions restore health"));
+                if(Health>HealthBefore) Pop(P+FVector(0,0,150),FString::Printf(TEXT("+%d"),FMath::RoundToInt(Health-HealthBefore)),FLinearColor(.30f,.82f,.55f));
             }
             else if(F.Kind==EFindKind::Cursed)
             {
@@ -287,6 +291,7 @@ void AGoblinDenMode::ClaimFind(int32 I)
             }
         }
     }
+    if(Gold>GoldBefore) Pop(P+FVector(0,0,168),FString::Printf(TEXT("+%d"),Gold-GoldBefore),FLinearColor(.98f,.70f,.31f),1.15f);
     Sound(TEXT("coin"),HeroPosition);
     // Opening anything is a moment: a heavier burst and a small kick of the camera.
     const bool Big=F.Kind==EFindKind::Gilded || F.Kind==EFindKind::Hoard || F.Kind==EFindKind::Cursed;
@@ -651,8 +656,10 @@ void AGoblinDenMode::MotionQA()
         {
             int Slow=0;
             for(double Ms:Samples) if(Ms>16.7) ++Slow;
-            const FString Summary=FString::Printf(TEXT("Enemies %d, min nearby %d, FPS %.1f, median %.2f ms, p95 %.2f ms, slow %d/300, simulation %.2f ms, game %.2f ms, render %.2f ms, GPU %.2f ms"),
+            FString Summary=FString::Printf(TEXT("Enemies %d, min nearby %d, FPS %.1f, median %.2f ms, p95 %.2f ms, slow %d/300, simulation %.2f ms, game %.2f ms, render %.2f ms, GPU %.2f ms"),
                 Horde,MinNear,300/(LastTime-StartTime),Samples[150],Samples[284],Slow,Work*1000/300,GameMs/300,RenderMs/300,GpuMs/300);
+            if(auto* Percent=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
+                Summary+=FString::Printf(TEXT(", scene %.0f%%"),Percent->GetFloat());
             FFileHelper::SaveStringToFile(Summary,*FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("HordeBenchmark.txt")));
             UE_LOG(LogTemp,Display,TEXT("DEN HORDE %d enemies (%d min within 16 m), %.1f fps, median %.2f ms, p95 %.2f ms, slow %d/300, sim %.2f ms"),
                 Horde,MinNear,300/(LastTime-StartTime),Samples[150],Samples[284],Slow,Work*1000/300);

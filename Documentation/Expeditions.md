@@ -24,6 +24,13 @@ The follow target uses travel velocity independently of aim. F8 toggles reduced 
 Standalone play on Iris graphics uses a session-only performance preset with 77% scene resolution, FXAA, cheaper shadows and no volumetric fog, motion blur, screen-space reflections or ambient occlusion. Use -DenNative to bypass the preset or -DenFast to opt in on another GPU. The preset does not apply to the editor viewport.
 
 For a repeatable development test use -game -MotionQA -RenderOffscreen -ResX=1280 -ResY=720 -nosound -unattended -log=MotionQA.log. Compare with -DenNative on the same map. Look for DEN MOTION and DEN Iris in the log. The script reverses aim at fixed simulation rates and runs a 120-frame moving melee sample after warmup. The sample includes one screenshot and uses a fixed simulation delta for repeatability. Reported FPS measures wall time, not an interactive playthrough.
+
+## Combat feedback and accessibility
+
+Floating combat text marks damage, healing and gold; F9 toggles it. Kills build a six-second chain that multiplies a run score, shown with the slain tally above the ability bar, and the death and victory panels report slain, best chain, time and score (the best score is kept in the save). Hits show a direction chevron toward the source, health below a third pulses a red edge vignette, and F10 reduces all screen flashes. The controller rumbles on heavy blows, parries, kills and the guardian's fall. The music stays on the authored .31 bed, lifts slightly as alerted enemies close in, and ducks behind menus. Repeated hits vary pitch slightly, and the atlas marks alerted enemies with small red squares. Alt-tabbing out of a live run pauses it; camera shake remains on F8.
+
+A pulsing gold chevron on the frame edge points at the current objective: keys first, then nests, then the vault, the guardian or the exit. The death panel names what landed the final blow. The chain window drains as a thin bar under the chain counter, melee champions see their three-step combo lit beneath the Fury bar (the third step is the finisher), and the guardian bar shows a percentage. Quitting to the title from a live run keeps a new best score.
+
 ## Floor identity and cover
 DenRealms.cpp gives each of the 15 floors a mood (wall and ground tint, lamp colour, key light, fog), a prop theme and a boss-arena ring. `StampSolids()` turns lattice cells in rooms into cover (cell value 8: floor with a prop, not walkable) without touching objectives or narrowing any route. Last floors add a signature piece. See Documentation/AssetManifest/Realm.md.
 

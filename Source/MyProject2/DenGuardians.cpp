@@ -131,7 +131,7 @@ void AGoblinDenMode::UpdateFields(float Delta)
         if(H.Kind!=0 && Invulnerable<=0)
         {
             const float Before=Health;
-            Hurt(H.Kind==2?16:9,H.P);
+            Hurt(H.Kind==2?16:9,H.P,Level==0 ? TEXT("venom") : Level==1 ? TEXT("binding roots") : TEXT("ember fire"));
             if(H.Kind==1 && Before>Health)
                 for(auto& E:Foes) if(E.Type==3 && E.Health>0) E.Health=FMath::Min(E.Maximum,E.Health+5);
             if(Screen!=1) return;

@@ -1,6 +1,17 @@
-# Goblin Den · Three Fires
+# Runes Forgotten (visual development copy of Goblin Den · Three Fires)
 
-This folder is the shared UE 5.5.4 game. Edit Source/MyProject2, Config and Content/GoblinDen here. Keep the earlier Godot and browser versions and staging projects separate.
+Canonical path: `D:\RunesForgetten\Game\MyProject2` (WD My Passport, NTFS). Workspace root: `D:\RunesForgetten`.
+
+This is an independent copy of the Goblin Den UE 5.5.4 game for the Runes Forgotten dark fantasy art direction. The module and project are still named MyProject2 so native class paths and asset references keep working.
+
+- The original game lives at `C:\Users\mds88\OneDrive\Pictures\Documents\Unreal Projects\MyProject2`. It is the working baseline. Never write, import, build or claim there from this project. It has its own team.cmd lock and history.
+- This copy has its own `.team/active.lock` and `.team/progress.jsonl`. Pre-migration history is archived in `.team/goblinden-history.jsonl`.
+- Git remotes `goblinden-local` and `goblinden-github` are fetch-only (push disabled). Do not push anywhere without Matthew's permission.
+- MCP: use the project `.mcp.json` (Claude) or `.cursor/mcp.json` (Cursor). The `runes-forgotten` server (`D:\RunesForgetten\Tools\MCP`) reads this copy. The global `goblin-den` server still points at the original. Do not edit it.
+- Launchers: `D:\RunesForgetten\Tools\Launch`. Blender temp files, the DDC (`Config/DefaultEngine.ini` override), exports and bulk downloads stay on D:. C: has little free space.
+- The Forgotten Crypt vertical slice is isolated behind `-ForgottenCrypt` and `Content/RunesForgotten`. It must not change the main campaign until Matthew approves. Art direction: `D:\RunesForgetten\Documentation\ArtDirection`.
+
+Edit Source/MyProject2, Config, Content/GoblinDen and Content/RunesForgotten here. Keep the earlier Godot and browser versions and staging projects separate.
 
 ## Local Windows team
 
