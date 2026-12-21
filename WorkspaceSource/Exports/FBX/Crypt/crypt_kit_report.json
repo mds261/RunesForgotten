@@ -1,0 +1,295 @@
+[
+ {
+  "name": "SM_RF_Floor_A",
+  "tris": 1200,
+  "slots": [
+   "RFGrout",
+   "RFStone"
+  ],
+  "dims_cm": [
+   330.0,
+   330.0,
+   15.2
+  ]
+ },
+ {
+  "name": "SM_RF_Floor_B",
+  "tris": 760,
+  "slots": [
+   "RFGrout",
+   "RFStone"
+  ],
+  "dims_cm": [
+   330.0,
+   330.2,
+   15.8
+  ]
+ },
+ {
+  "name": "SM_RF_Floor_C",
+  "tris": 1288,
+  "slots": [
+   "RFGrout",
+   "RFStone"
+  ],
+  "dims_cm": [
+   330.0,
+   330.1,
+   17.2
+  ]
+ },
+ {
+  "name": "SM_RF_Floor_D",
+  "tris": 848,
+  "slots": [
+   "RFGrout",
+   "RFStone"
+  ],
+  "dims_cm": [
+   330.0,
+   330.3,
+   15.3
+  ]
+ },
+ {
+  "name": "SM_RF_Wall_A",
+  "tris": 2344,
+  "slots": [
+   "RFGrout",
+   "RFWall"
+  ],
+  "dims_cm": [
+   377.0,
+   178.5,
+   563.9
+  ]
+ },
+ {
+  "name": "SM_RF_Wall_B",
+  "tris": 2520,
+  "slots": [
+   "RFGrout",
+   "RFWall"
+  ],
+  "dims_cm": [
+   377.0,
+   178.5,
+   563.9
+  ]
+ },
+ {
+  "name": "SM_RF_Wall_Niche",
+  "tris": 2776,
+  "slots": [
+   "RFGrout",
+   "RFWall"
+  ],
+  "dims_cm": [
+   377.0,
+   178.5,
+   563.9
+  ]
+ },
+ {
+  "name": "SM_RF_Wall_Broken",
+  "tris": 2776,
+  "slots": [
+   "RFWall",
+   "RFGrout"
+  ],
+  "dims_cm": [
+   424.3,
+   268.6,
+   494.4
+  ]
+ },
+ {
+  "name": "SM_RF_Arch_Gothic",
+  "tris": 2566,
+  "slots": [
+   "RFWall",
+   "RFGrout"
+  ],
+  "dims_cm": [
+   377.0,
+   181.5,
+   563.9
+  ]
+ },
+ {
+  "name": "SM_RF_Wall_Low",
+  "tris": 752,
+  "slots": [
+   "RFWall",
+   "RFGrout"
+  ],
+  "dims_cm": [
+   377.0,
+   141.0,
+   149.2
+  ]
+ },
+ {
+  "name": "SM_RF_Arch_Round",
+  "tris": 2664,
+  "slots": [
+   "RFWall",
+   "RFGrout"
+  ],
+  "dims_cm": [
+   377.0,
+   181.5,
+   563.9
+  ]
+ },
+ {
+  "name": "SM_RF_Corner",
+  "tris": 704,
+  "slots": [
+   "RFWall"
+  ],
+  "dims_cm": [
+   132.0,
+   141.0,
+   563.9
+  ]
+ },
+ {
+  "name": "SM_RF_Column",
+  "tris": 820,
+  "slots": [
+   "RFWall"
+  ],
+  "dims_cm": [
+   100.0,
+   100.0,
+   470.0
+  ]
+ },
+ {
+  "name": "SM_RF_Column_Broken",
+  "tris": 760,
+  "slots": [
+   "RFWall"
+  ],
+  "dims_cm": [
+   294.8,
+   254.8,
+   203.8
+  ]
+ },
+ {
+  "name": "SM_RF_Sarcophagus",
+  "tris": 484,
+  "slots": [
+   "RFWall"
+  ],
+  "dims_cm": [
+   250.0,
+   125.0,
+   108.0
+  ]
+ },
+ {
+  "name": "SM_RF_Sarcophagus_Open",
+  "tris": 408,
+  "slots": [
+   "RFWall",
+   "RFGrout"
+  ],
+  "dims_cm": [
+   272.5,
+   165.3,
+   100.6
+  ]
+ },
+ {
+  "name": "SM_RF_Brazier",
+  "tris": 622,
+  "slots": [
+   "RFIron",
+   "RFFlame"
+  ],
+  "dims_cm": [
+   66.6,
+   70.0,
+   171.2
+  ]
+ },
+ {
+  "name": "SM_RF_Stairs",
+  "tris": 440,
+  "slots": [
+   "RFStone",
+   "RFWall"
+  ],
+  "dims_cm": [
+   332.1,
+   330.0,
+   256.0
+  ]
+ },
+ {
+  "name": "SM_RF_Portcullis",
+  "tris": 1144,
+  "slots": [
+   "RFIron"
+  ],
+  "dims_cm": [
+   250.0,
+   8.0,
+   310.0
+  ]
+ },
+ {
+  "name": "SM_RF_Door",
+  "tris": 440,
+  "slots": [
+   "RFWood",
+   "RFIron"
+  ],
+  "dims_cm": [
+   208.5,
+   11.0,
+   260.0
+  ]
+ },
+ {
+  "name": "SM_RF_Platform",
+  "tris": 440,
+  "slots": [
+   "RFWall",
+   "RFStone"
+  ],
+  "dims_cm": [
+   330.0,
+   330.0,
+   44.5
+  ]
+ },
+ {
+  "name": "SM_RF_Rubble",
+  "tris": 1760,
+  "slots": [
+   "RFWall"
+  ],
+  "dims_cm": [
+   288.2,
+   293.2,
+   43.6
+  ]
+ },
+ {
+  "name": "SM_RF_Drain",
+  "tris": 452,
+  "slots": [
+   "RFGrout",
+   "RFStone"
+  ],
+  "dims_cm": [
+   330.0,
+   90.0,
+   30.0
+  ]
+ }
+]

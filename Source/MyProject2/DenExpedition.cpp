@@ -11,6 +11,8 @@
 
 const TCHAR* AGoblinDenMode::FloorTitle() const
 {
+    if(Gauntlet) return TEXT("The Gauntlet");
+    if(Crypt) return TEXT("The Forgotten Crypt");
     static const TCHAR* Titles[][5]={
         {TEXT("Forgotten Abbey"), TEXT("Goblin Warrens"), TEXT("Drowned Crypt"), TEXT("Fungal Cathedral"), TEXT("Heart of Rootvein")},
         {TEXT("Forsaken Village"), TEXT("Whispering Woods"), TEXT("Hanging Gardens"), TEXT("Kingdom in Ruins"), TEXT("Briar Throne")},
@@ -28,6 +30,8 @@ void AGoblinDenMode::PlanExpedition()
     D.Width=80; D.Height=60;
     D.Cells.Init(0,D.Width*D.Height);
     FRandomStream R(3571+Level*3217+FloorIndex*131);
+    if(Gauntlet) { PlanGauntlet(); return; }
+    if(Crypt) { PlanCrypt(); return; }
     if(Level==0 && FloorIndex==0) { PlanAbbey(); PartitionRooms(); return; }
     // Per-run luck: which corner hides the reliquary, where the waystones stand, whether a chest bites.
     FRandomStream Luck(RunSeed*31+Level*977+FloorIndex*131+7);
@@ -303,12 +307,12 @@ void AGoblinDenMode::CheckGate()
 {
     int Broken=0;
     for(const auto& N:Nests) if(N.Health<=0) ++Broken;
-    if(GateOpen || Broken<NestGoal() || (IsExpedition() && Keys<2)) return;
+    if(GateOpen || Broken<NestGoal() || (IsExpedition() && !Crypt && Keys<2)) return;
     GateOpen=true;
     FlowOrigin={-1,-1};
     if(GateActor) GateActor->Destroy();
     Sound(TEXT("stairs"),HeroPosition);
-    SendNotice(TEXT("Eastern gate opened"));
+    SendNotice(Crypt ? TEXT("The nest is dead   /   the shrine portcullis rises") : TEXT("Eastern gate opened"));
 }
 
 void AGoblinDenMode::Pack(FIntPoint Cell,int32 Count,bool Trial)
@@ -355,6 +359,17 @@ void AGoblinDenMode::Rally(float Delta)
 void AGoblinDenMode::ExpeditionTick(float Delta)
 {
     Rally(Delta);
+    if(Gauntlet) return;   // exploration only
+    if(Crypt)
+    {
+        // The slice ends at the shrine: the exit wakes as soon as the portcullis is up.
+        if(GateOpen && !BossDefeated)
+        {
+            BossDefeated=true;
+            Lamp(FireGate,Center(Layout->Exit)+FVector(0,0,150),FLinearColor(1,.45,.16),1850,660);
+        }
+        return;
+    }
     if(!GateOpen || BossDefeated) return;
     if(Finale())
     {

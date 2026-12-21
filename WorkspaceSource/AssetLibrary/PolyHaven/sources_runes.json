@@ -1,0 +1,82 @@
+[
+ {
+  "id": "rock_tile_floor",
+  "name": "Rock Tile Floor",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/rock_tile_floor",
+  "dimensions_mm": [
+   1960.0000381469727,
+   1960.0000381469727
+  ],
+  "files": [
+   "rock_tile_floor_diff_2k.jpg",
+   "rock_tile_floor_nor_dx_2k.jpg",
+   "rock_tile_floor_rough_2k.jpg",
+   "rock_tile_floor_ao_2k.jpg",
+   "rock_tile_floor_disp_2k.jpg"
+  ]
+ },
+ {
+  "id": "stone_tiles_02",
+  "name": "Stone Tiles 02",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/stone_tiles_02",
+  "dimensions_mm": [
+   2000,
+   2000
+  ],
+  "files": [
+   "stone_tiles_02_diff_2k.jpg",
+   "stone_tiles_02_nor_dx_2k.jpg",
+   "stone_tiles_02_rough_2k.jpg",
+   "stone_tiles_02_ao_2k.jpg",
+   "stone_tiles_02_disp_2k.jpg"
+  ]
+ },
+ {
+  "id": "large_sandstone_blocks_01",
+  "name": "Large Sandstone Blocks 01",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/large_sandstone_blocks_01",
+  "dimensions_mm": [
+   3000,
+   3000
+  ],
+  "files": [
+   "large_sandstone_blocks_01_diff_2k.jpg",
+   "large_sandstone_blocks_01_nor_dx_2k.jpg",
+   "large_sandstone_blocks_01_rough_2k.jpg",
+   "large_sandstone_blocks_01_ao_2k.jpg",
+   "large_sandstone_blocks_01_disp_2k.jpg"
+  ]
+ },
+ {
+  "id": "mossy_rock",
+  "name": "Mossy Rock",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/mossy_rock",
+  "dimensions_mm": [
+   3000,
+   3000
+  ],
+  "files": [
+   "mossy_rock_diff_2k.jpg",
+   "mossy_rock_nor_dx_2k.jpg",
+   "mossy_rock_rough_2k.jpg",
+   "mossy_rock_ao_2k.jpg",
+   "mossy_rock_disp_2k.jpg"
+  ]
+ }
+]

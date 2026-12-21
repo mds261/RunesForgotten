@@ -330,8 +330,19 @@ void ADenHUD::DrawHUD()
                 FString(I==Next ? TEXT("Offer ") : TEXT("Requires "))+Den->Artifact(I-1);
             Centered(State,X,Y+33,I==Next ? Gold : Active ? Teal : Muted,.93);
         }
+        {   // fourth portal (Runes Forgotten): the Gauntlet
+            FVector2D P;
+            if(PlayerOwner && PlayerOwner->ProjectWorldLocationToScreen(Den->Portal(4)+FVector(0,-20,270),P))
+            {
+                const float X=P.X/S,Y=P.Y/S-30;
+                Panel(X-110,Y,220,52,Near==4 ? FLinearColor(.14,.074,.029,.94) : Night);
+                Centered(TEXT("The Gauntlet"),X,Y+5,Bone,1.08,true);
+                Centered(TEXT("EXPLORE"),X,Y+30,Teal,.9);
+            }
+        }
         FString Hint;
-        if(Near>=0 && Near<=Den->Lit) Hint=FString(TEXT("R  /  A     Enter "))+Den->StageName(Near);
+        if(Near==4) Hint=TEXT("R  /  A     Enter the Gauntlet");
+        else if(Near>=0 && Near<=Den->Lit) Hint=FString(TEXT("R  /  A     Enter "))+Den->StageName(Near);
         else if(Near==Next) Hint=FString(TEXT("R  /  A     Offer the "))+Den->Artifact(Next-1);
         else if(Next==3) Hint=TEXT("Bring the Ember Star to the central seal");
         else if(Next>Den->Lit) Hint=FString(TEXT("Bring the "))+Den->Artifact(Den->Lit)+TEXT(" to ")+Den->StageName(Next);

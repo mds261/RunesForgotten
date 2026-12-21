@@ -1,5 +1,7 @@
 
 #include "GoblinDen.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 
 #include "Animation/AnimationAsset.h"
 #include "Animation/AnimSequence.h"
@@ -245,6 +247,11 @@ void AGoblinDenMode::Beam(AActor* Fixture, FVector At, FRotator Aim, FLinearColo
 
 void AGoblinDenMode::LightScene(bool InMenu)
 {
+    if((Crypt || Gauntlet) && !InMenu && !InHall) { LightCrypt(); return; }
+    {   // the crypt grade must not follow the hero back into the hall
+        auto& Grade=View->GetCameraComponent()->PostProcessSettings;
+        Grade.bOverride_ColorGainShadows=Grade.bOverride_ColorGainHighlights=Grade.bOverride_ColorSaturation=Grade.bOverride_ColorContrast=false;
+    }
     AActor* Rig = Group(TEXT("Three point"), FVector::ZeroVector);
     auto Direct = [&](const TCHAR* Name, float Intensity, FLinearColor Color, FRotator Aim, bool Shadows)
     {
@@ -372,11 +379,14 @@ void AGoblinDenMode::MakeHall()
         const FVector Seal=Portal(3)+FVector((I-1)*49,0,8);
         Piece(Hall,TEXT("Block"),HasSeal(I) ? Tones[I] : FName(TEXT("Bronze")),Seal,FVector(27,27,5),FRotator(0,45,0));
     }
+    MakeGauntletPortal(Hall);
     Lamp(Hall,FVector(0,155,405),FLinearColor(.44,.65,1),7200,1010,false);
 }
 
 void AGoblinDenMode::MakeDungeon()
 {
+    if(Gauntlet && IsExpedition()) { MakeGauntlet(); return; }
+    if(Crypt && IsExpedition()) { MakeCrypt(); return; }
     const auto Either = [&](const TCHAR* Kit,const TCHAR* Old) { return Surfaces.Contains(Kit) ? FName(Kit) : FName(Old); };
     FName Slate = Level==1 ? Either(TEXT("MI_TVWall"),TEXT("ThornSlate")) : Level==2 ? Either(TEXT("MI_CEWall"),TEXT("AshSlate")) : FName(TEXT("BlackSlate"));
     const FName Organic = Level==2 ? TEXT("Ash") : TEXT("Moss");

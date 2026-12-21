@@ -76,6 +76,9 @@ struct FDenFoe
     TArray<UStaticMeshComponent*> Lane;
 };
 
+// Runes Forgotten: a light baked from the Gauntlet FBX (Blender metres and watts).
+struct FGauntletLight { FVector At; FLinearColor Color; float Energy; };
+
 struct FDenNest
 {
     int32 Breed=0, PendingPack=0;
@@ -185,7 +188,15 @@ public:
     const TCHAR* FloorTitle() const;
     void ClaimFind(int32 Index);
     void Pack(FIntPoint Cell,int32 Count,bool Trial=false);
-    int32 NestGoal() const { return IsExpedition() ? 7+FloorIndex : Nests.Num(); }
+    int32 NestGoal() const { return Crypt ? Nests.Num() : IsExpedition() ? 7+FloorIndex : Nests.Num(); }
+    // Runes Forgotten: -ForgottenCrypt runs the isolated Forgotten Crypt vertical slice (RunesCrypt.cpp).
+    bool Crypt=false;
+    void PlanCrypt();
+    // Runes Forgotten: the Gauntlet world (user FBX) behind the fourth hall portal (RunesGauntlet.cpp).
+    bool Gauntlet=false;
+    void PlanGauntlet();
+    void EnterGauntlet();
+    void LeaveGauntlet();
     FDenBody Hero;
     FVector HeroPosition = FVector::ZeroVector;
     FVector Facing = FVector(0,-1,0);
@@ -266,7 +277,7 @@ private:
     void MakeHall();
     void UsePortal();
     int32 NearPortal() const;
-    static FVector Portal(int32 I) { return I==3 ? FVector(0,165,0) : FVector((I-1)*550,-300,0); }
+    static FVector Portal(int32 I) { return I==4 ? FVector(600,240,0) : I==3 ? FVector(0,165,0) : FVector((I-1)*550,-300,0); }
     static const TCHAR* Artifact(int32 I)
     {
         static const TCHAR* Names[]={TEXT("Silk Heart"),TEXT("Briar Crown"),TEXT("Ember Star")};
@@ -394,6 +405,27 @@ private:
     void Cloth(float Delta);
     class UPoseableMeshComponent* DressRig(AActor* HostActor,const FString& Name);
     bool FastProfile = false;
+    // Runes Forgotten slice: dressing, light rig and the diagonal art camera (yaw in degrees).
+    void MakeCrypt();
+    void LightCrypt();
+    FVector CryptCameraOffset() const;
+    void CryptQA();
+    void MakeGauntlet();
+    void GauntletQA();
+    void MakeGauntletPortal(AActor* Hall);
+    FVector GauntletPoint(double X,double Y,double Z) const;
+    bool GauntletFree(FVector P) const;
+    TArray<uint8> GauntletMask;
+    TArray<FGauntletLight> GauntletLights;
+    TArray<FString> GauntletChunks;
+    int32 GauntletW = 0, GauntletH = 0;
+    float GauntletRes = .25f;
+    FVector2D GauntletMin = FVector2D::ZeroVector;
+    FVector GauntletOffset = FVector::ZeroVector, GauntletStart = FVector::ZeroVector, GauntletExit = FVector::ZeroVector;
+    float CryptYaw = 60.f;   // camera west of the hero (the crypt runs west to east), 30 degrees toward the south
+    bool CryptStarted = false;
+    bool CryptGod = false;   // -CryptGod: no damage, for screenshot runs
+    float CryptZoom = 1.f;   // -CryptZoom=N: pull the art camera back for layout review
     bool Reel = false;
     bool Trailer = false; // -Trailer: scripted frame-by-frame capture (DenTrailer.inl)
     int32 TrailerFrame = 0;

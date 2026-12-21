@@ -173,6 +173,11 @@ void AGoblinDenMode::BeginPlay()
     if(Regression) SaveSlot=TEXT("DenAutomatedRegression");
 #endif
     if(FParse::Param(FCommandLine::Get(),TEXT("MotionQA"))) SaveSlot=TEXT("DenBenchmarkOnly");
+    // Runes Forgotten slice: never read or write the campaign save.
+    Crypt=FParse::Param(FCommandLine::Get(),TEXT("ForgottenCrypt"));
+    if(Crypt) SaveSlot=TEXT("RunesForgottenCryptDev");
+    CryptGod=Crypt && FParse::Param(FCommandLine::Get(),TEXT("CryptGod"));
+    if(Crypt) FParse::Value(FCommandLine::Get(),TEXT("CryptZoom="),CryptZoom);
     Saved = Cast<UDenRunSave>(UGameplayStatics::LoadGameFromSlot(SaveSlot,0));
     FoundSave = Saved && !Saved->Complete;
     TopScore = Saved ? Saved->TopScore : 0;
@@ -220,6 +225,15 @@ void AGoblinDenMode::Tick(float Delta)
         }
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("MotionQA"))) { MotionQA(); return; }
+    if(FParse::Param(FCommandLine::Get(),TEXT("GauntletQA"))) GauntletQA();
+    if(Crypt && !CryptStarted)
+    {
+        CryptStarted=true; ClassIndex=0; Relics=0; Checkpoints[0]=0;
+        LoadStage(0,false,false);
+        SendNotice(TEXT("The Forgotten Crypt"),4.f);
+        return;
+    }
+    if(Crypt && FParse::Param(FCommandLine::Get(),TEXT("CryptQA"))) CryptQA();
     if (Reel)
     {
         PlayReel(Delta);
@@ -425,6 +439,7 @@ void AGoblinDenMode::LoadStage(int32 Stage, bool InMenu, bool Hall)
     CounterTime=0; CounterStrike=false;
     Fields.Reset(); Hatch=0; SlowTime=RaidTimer=0;
     InHall=Hall; Reinforcements=0; RallyTime=0;
+    if(Hall || InMenu) Gauntlet=false;
     OathPower=Shake=0;
     if (Ambient) { Ambient->Stop(); Ambient->DestroyComponent(); Ambient = nullptr; }
     for (AActor* Actor : StageActors) if (IsValid(Actor)) Actor->Destroy();
@@ -1180,9 +1195,9 @@ void AGoblinDenMode::UpdateCamera(float Delta, bool Snap)
     }
     CameraScale=Snap?Target:FMath::Lerp(CameraScale,Target,1.f-FMath::Exp(-Delta*4.f));
     const float ImpactFOV = QuietCamera ? 0.f : FMath::Min(2.4f,Shake*.12f);
-    View->GetCameraComponent()->SetFieldOfView((IsExpedition()?55.f:47.f)+ImpactFOV);
+    View->GetCameraComponent()->SetFieldOfView((Crypt&&Screen!=0?40.f:IsExpedition()?55.f:47.f)+ImpactFOV);
     FVector At = CameraFocus + (Screen == 0 ? FVector(201,524,291) :
-        IsExpedition()?FVector(0,1200,1500)*CameraScale:FVector(0,922,1060));
+        Crypt?CryptCameraOffset()*CameraScale:IsExpedition()?FVector(0,1200,1500)*CameraScale:FVector(0,922,1060));
     const float Kick=QuietCamera ? 0.f : FMath::Square(FMath::Max(0.f,Shake-8.f))*.018f;
     At+=FVector(Kick*(FMath::Sin(Clock*27)*.73+FMath::Cos(Clock*34)*.27),0,Kick*FMath::Cos(Clock*25)*.52);
     View->SetActorLocationAndRotation(At, (CameraFocus + FVector(0,0,62) - At).Rotation());
@@ -1308,6 +1323,7 @@ void AGoblinDenMode::ReadControls(float Delta)
     if (Analog.SizeSquared() > .06f) Move += Analog;
     Move = Move.GetClampedToMaxSize(1);
     FVector Aim(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX), -PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY),0);
+    if(Crypt) { Move=Move.RotateAngleAxis(CryptYaw,FVector::UpVector); Aim=Aim.RotateAngleAxis(CryptYaw,FVector::UpVector); }
     FVector MouseOrigin, MouseDirection;
     const bool Mouse = PC->IsInputKeyDown(EKeys::LeftMouseButton);
     if (Mouse && PC->DeprojectMousePositionToWorld(MouseOrigin, MouseDirection) && FMath::Abs(MouseDirection.Z) > KINDA_SMALL_NUMBER)
@@ -1499,6 +1515,9 @@ bool AGoblinDenMode::IsWalkable(FIntPoint C) const
 bool AGoblinDenMode::CanStand(FVector P, float Radius) const
 {
     if(InHall) return FMath::Abs(P.X)<801-Radius && P.Y>-275+Radius && P.Y<453-Radius;
+    if(Gauntlet && IsExpedition())
+        return GauntletFree(P+FVector(Radius,0,0)) && GauntletFree(P-FVector(Radius,0,0)) &&
+               GauntletFree(P+FVector(0,Radius,0)) && GauntletFree(P-FVector(0,Radius,0));
     return IsWalkable(Tile(P+FVector(Radius,0,0))) && IsWalkable(Tile(P-FVector(Radius,0,0))) &&
            IsWalkable(Tile(P+FVector(0,Radius,0))) && IsWalkable(Tile(P-FVector(0,Radius,0)));
 }
@@ -1837,8 +1856,16 @@ void AGoblinDenMode::Fight(float Delta)
         DropActor->Destroy(); DropActor = nullptr;
         CollectRelic(Level*2+1);
     }
+    if (Gauntlet && IsExpedition() && Distance(HeroPosition,GauntletExit) < 120) { LeaveGauntlet(); return; }
     if (BossDefeated && Distance(HeroPosition,Center(Layout->Exit)) < 113)
     {
+        if(Crypt)
+        {
+            Sound(TEXT("stairs"),HeroPosition);
+            LoadStage(0,false);
+            SendNotice(TEXT("The Forgotten Crypt cleared   /   the slice restarts"),5.f);
+            return;
+        }
         if(!Finale())
         {
             Checkpoints[Level]=FloorIndex+1;
@@ -2501,6 +2528,7 @@ void AGoblinDenMode::UpdateChargeMark(FDenFoe& Foe)
 void AGoblinDenMode::Hurt(float Amount, FVector Source, FName DamageSource)
 {
     if(Screen!=1) return;
+    if(CryptGod) return;   // -CryptGod: visual QA captures only
     if (Invulnerable>0)
     {
         if (DashTime>0 && !DodgeRewarded)
@@ -2704,7 +2732,7 @@ void AGoblinDenMode::UpdateBolts(float Delta)
 
 int32 AGoblinDenMode::NearPortal() const
 {
-    for(int32 I=0;I<4;I++) if(Distance(HeroPosition,Portal(I))<(I==3 ? 117 : 253)) return I;
+    for(int32 I=0;I<5;I++) if(Distance(HeroPosition,Portal(I))<(I==4 ? 150 : I==3 ? 117 : 253)) return I;
     return -1;
 }
 
@@ -2712,6 +2740,7 @@ void AGoblinDenMode::UsePortal()
 {
     const int32 I=NearPortal();
     if(I<0) return;
+    if(I==4) { EnterGauntlet(); return; }
     if(I==3)
     {
         if(Lit==2 && HasSeal(2))
@@ -2916,6 +2945,12 @@ FIntPoint AGoblinDenMode::ObjectiveCell() const
 
 FString AGoblinDenMode::Objective() const
 {
+    if(Gauntlet && IsExpedition()) return TEXT("Explore the Gauntlet   /   the portal behind the start leads home");
+    if(Crypt)
+    {
+        if(!GateOpen) return TEXT("Investigate the crypt   /   Destroy the nest 0/1");
+        return SecretOpen ? TEXT("Leave through the shrine") : TEXT("Leave through the shrine   /   something stirs behind a cracked wall");
+    }
     if(IsExpedition())
     {
         if(!GateOpen)

@@ -1,0 +1,2 @@
+GPU: Intel(R) Iris(R) Xe Graphics  |  1280x720 windowed, FastProfile auto
+Baseline 12 : TIMEOUT
